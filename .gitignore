@@ -1,0 +1,23 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+backend/data/
+*.db
+*.sqlite
+*.sqlite3
+*.session_secret
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+# Frontend
+node_modules/
+frontend/dist/
+# Local/editor files
+.DS_Store
+Thumbs.db
+*.log
+*.backup
+docs/INTERVIEW_NOTES.md
