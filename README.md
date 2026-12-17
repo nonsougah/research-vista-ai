@@ -1,43 +1,150 @@
 # Research Vista AI
 
-**Gemini-powered multi-agent research workspace** built with FastAPI, React/TypeScript, SQLite and the public Crossref scholarly metadata API.
+An AI-powered multi-agent research assistant for scholarly discovery, critical analysis and structured report generation.
 
-Research Vista coordinates specialised Gemini roles to frame a question, review retrieved scholarly metadata, analyse competing interpretations, critique the draft reasoning and write a report. It saves completed reports to a private account library.
+Research Vista AI is a full-stack application built with Python, FastAPI, React and TypeScript. It coordinates specialised AI roles to help users explore research questions, discover relevant academic publications and produce structured research reports.
 
-## What is implemented
+The project brings together LLM integration, multi-agent orchestration, backend development, frontend engineering, authentication, database management and API reliability.
 
-- Five coordinated agent roles: Research Coordinator, Evidence Researcher, Critical Analyst, Quality Reviewer and Research Report Writer. They use one configured Gemini provider, with separate prompts and sequential hand-offs.
-- Scholarly metadata discovery through Crossref's public REST API. Retrieved records are displayed as discovery leads with DOI/source links; the report does not treat metadata alone as claim-level evidence or generate numeric citations from metadata.
-- Evidence limitations are explicit: metadata retrieval is not full-text reading, and Gemini's critique is not independent human peer review or proof that every claim is true.
-- Email/password registration and login; PBKDF2-HMAC-SHA256 password hashing; signed expiring bearer sessions.
-- Per-account SQLite research history, report reopening, renaming and deletion.
-- Automatic retry with bounded backoff, request timeouts, optional second Gemini model fallback, CORS configuration and structured errors.
-- Responsive React workspace, agent trace, source list, saved library and report copy.
+## Features
 
-## Important reliability and cost notes
+- Five specialised AI roles working through a sequential research workflow.
+- Research question framing and coordination.
+- Scholarly publication metadata retrieval through the Crossref REST API.
+- Critical analysis of research interpretations.
+- Structured research report generation.
+- Email and password registration and login.
+- Password hashing and signed, expiring authentication sessions.
+- Private research history with report reopening, renaming and deletion.
+- Source records with available publication details and links.
+- Request timeouts, bounded retries and structured error handling.
+- Responsive React and TypeScript interface.
 
-The backend health endpoint checks whether the application server is responding. It does **not** guarantee that Google's Gemini service or Crossref is available. No application can promise uninterrupted access to a third-party API. If Gemini is rate-limited, temporarily unavailable or the free quota is exhausted, Research Vista retries and reports the failure clearly; it does not silently switch providers or incur a paid API charge. The optional fallback is another Gemini model and may be disabled in `.env`.
+## AI workflow
 
-Crossref is a public scholarly metadata service. Network access may be unavailable in some environments. When it cannot be reached, the report workflow can continue but the report is marked as having no retrieved sources; never treat that output as source-verified.
+The application uses five specialised roles:
 
-For school or academic work, verify important claims against the original papers, follow your institution's citation and AI-use rules, and do not submit generated work as if it were your own independent research.
+1. Research Coordinator
+2. Evidence Researcher
+3. Critical Analyst
+4. Quality Reviewer
+5. Research Report Writer
 
-## Windows setup (Anaconda Prompt)
+Each role has a separate prompt and responsibility. The backend coordinates their work through sequential hand-offs.
 
-Extract this project so the folder contains `backend`, `frontend`, `.env.example` and `README.md`.
+The current implementation uses one configured Gemini provider for the five stages. These are specialised stages in one workflow, not five independent AI models.
 
-### 1. Backend
+The orchestration is implemented as a Python pipeline. LangGraph is not currently used.
+
+## Technology stack
+
+| Area | Technology |
+|---|---|
+| Programming language | Python |
+| Backend | FastAPI |
+| Frontend | React |
+| Frontend language | TypeScript |
+| Build tool | Vite |
+| AI integration | Gemini API |
+| Research metadata | Crossref REST API |
+| Local database | SQLite |
+| Cloud database support | PostgreSQL |
+| Authentication | PBKDF2-HMAC-SHA256 and signed bearer sessions |
+| Testing | Python unittest and frontend production build |
+| Development tools | Anaconda, Conda, Git and GitHub |
+
+## Application architecture
+
+The application has three main parts:
+
+- **Frontend:** Handles the research workspace, authentication, report display and saved research library.
+- **Backend:** Handles API requests, authentication, research orchestration and database operations.
+- **External services:** Gemini handles the AI stages, while Crossref provides scholarly publication metadata.
+
+The backend coordinates the workflow and saves completed reports to the appropriate user account.
+
+For more technical details, see [Architecture](docs/ARCHITECTURE.md).
+
+## Security and data handling
+
+Security has been considered throughout the application.
+
+- Passwords are hashed using PBKDF2-HMAC-SHA256 rather than stored in plaintext.
+- Authentication uses signed, expiring bearer sessions.
+- Research history is associated with individual user accounts.
+- API endpoints check account ownership when accessing saved research.
+- Environment files, local databases and session secrets are excluded through `.gitignore`.
+- The example configuration contains placeholders rather than actual credentials.
+
+The local SQLite database is stored in `backend/data/research_vista.db`.
+
+Research requests send relevant input to the configured AI provider. Users should review the provider's privacy and data-handling policies before submitting confidential information.
+
+This is a portfolio project, not a security-certified production service. A public multi-user deployment would require further security review, HTTPS, rate limiting, monitoring, database backups and additional account-protection measures.
+
+## Research quality and limitations
+
+Research Vista AI supports research discovery and analysis. It does not replace original academic sources or human review.
+
+- Crossref retrieves scholarly metadata; it does not automatically provide or review the full text of every publication.
+- Retrieved publications are discovery leads, not proof that generated claims are correct.
+- AI-generated reports may contain errors or unsupported interpretations.
+- The Quality Reviewer is an AI workflow stage, not an independent human peer reviewer.
+- Crossref availability depends on network and service availability.
+- Reports generated without retrieved sources should not be treated as source-verified.
+
+Important claims should be checked against original publications. Users should also follow their institution's academic integrity and AI-use requirements.
+
+## Running the project locally
+
+The following instructions describe the Windows development setup. Anaconda Prompt is used for the Python environment. Node.js and npm are required for the frontend.
+
+### Requirements
+
+- Windows
+- Anaconda or Miniconda
+- Python 3.12
+- Node.js and npm
+- A Gemini API key for AI-powered research requests
+
+### Backend setup
+
+Clone or download the repository and open Anaconda Prompt.
+
+Navigate to the project directory:
 
 ```bat
 cd /d C:\path\to\research-vista-ai
+```
+
+Create the Conda environment:
+
+```bat
 conda create -n research-vista python=3.12 -y
+```
+
+Activate the environment:
+
+```bat
 conda activate research-vista
+```
+
+Install the backend dependencies:
+
+```bat
 python -m pip install --upgrade pip
 pip install -r backend\requirements.txt
+```
+
+Create your local environment file:
+
+```bat
 copy .env.example .env
 ```
 
-Open `.env` and set `GEMINI_API_KEY`. For local use, a cryptographically random session-signing secret is generated automatically in the ignored `backend/data` directory. For deployment, set a long random `TOKEN_SECRET` (at least 32 characters). Keep this file private. `GEMINI_FALLBACK_MODEL` is blank by default; only set it to a Gemini model you have confirmed is available to your key.
+Open `.env` and add your Gemini API key.
+
+For local development, the application generates a session-signing secret in the ignored `backend/data` directory if one is not already configured.
 
 Start the backend from the project root:
 
@@ -45,97 +152,126 @@ Start the backend from the project root:
 python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8001
 ```
 
-API docs: http://127.0.0.1:8001/docs
-Health: http://127.0.0.1:8001/api/health
+The API documentation is available at:
 
-### 2. Frontend (second Anaconda Prompt)
+http://127.0.0.1:8001/docs
+
+The health endpoint is:
+
+http://127.0.0.1:8001/api/health
+
+### Frontend setup
+
+Open a second Anaconda Prompt.
+
+Navigate to the frontend directory:
 
 ```bat
 cd /d C:\path\to\research-vista-ai\frontend
+```
+
+Install the frontend dependencies:
+
+```bat
 npm install
+```
+
+Create the frontend environment file:
+
+```bat
 copy .env.example .env
+```
+
+Start the frontend:
+
+```bat
 npm run dev
 ```
 
-Open the URL Vite prints (normally http://127.0.0.1:5173).
+Open the local URL displayed by Vite, normally:
 
-## Data and privacy
+http://127.0.0.1:5173
 
-SQLite is stored at `backend/data/research_vista.db` when launched from the repository root. Back up this file securely. User passwords are never stored in plaintext. Research content is private by user ID at the API layer. This is a portfolio/local deployment baseline, not a security-certified production service: before public multi-user deployment add HTTPS, rate limiting, email verification, password reset, CSRF-aware cookie sessions or hardened token storage, database backups, monitoring and a production database.
+Keep both terminal windows running while using the application.
 
-## Tests
+## Testing
 
-From the repository root with the backend environment active:
+Run the backend tests from the project root with the `research-vista` environment active:
 
 ```bat
 python -m unittest discover -s backend\tests -v
 ```
 
-Frontend production build:
+Build the frontend for production:
 
 ```bat
 cd frontend
 npm run build
 ```
 
-## Portfolio positioning
+These checks cover backend behaviour and frontend compilation.
 
-Describe this as a **multi-agent research assistant prototype** using a sequential, role-specialised Gemini workflow and Crossref metadata retrieval. Do not claim autonomous web-wide research, full-text review, claim-level citation verification, LangGraph orchestration, or human-level fact checking; those are not implemented. The architecture is an explicit Python orchestration pipeline, not LangGraph.
+## Reliability and API usage
+
+The backend health endpoint confirms that the application server is responding. It does not guarantee that Gemini or Crossref is available.
+
+The application includes bounded retries and reports provider failures. An optional fallback Gemini model can be configured through `GEMINI_FALLBACK_MODEL`.
+
+API quotas, pricing and billing depend on the provider, model and account configuration. Users should review their current API limits and billing settings. Using a free quota does not guarantee that charges can never occur.
+
+## Project structure
+
+```text
+research-vista-ai/
+│
+├── backend/
+│   ├── app/
+│   │   ├── core/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   └── main.py
+│   ├── tests/
+│   └── requirements.txt
+│
+├── frontend/
+│   ├── src/
+│   ├── package.json
+│   └── vite.config.ts
+│
+├── docs/
+│   ├── ARCHITECTURE.md
+│   └── DEVELOPMENT_LOG.md
+│
+├── .env.example
+├── .gitignore
+├── README.md
+├── render.yaml
+└── RUN_RESEARCH_VISTA.bat
+```
+
+## Project status
+
+Research Vista AI is an implemented AI engineering portfolio project.
+
+The current application includes user authentication, a sequential multi-agent research workflow, scholarly metadata discovery, report generation and account-specific research history.
+
+The repository is being prepared for public portfolio presentation and technical review.
 
 
-## Final portfolio release notes
+## Future improvements
 
-- Crossref discovery now requests a wider candidate set and applies a conservative title-term relevance filter before displaying up to six records. This reduces obvious topic mismatches but does not establish source quality or verify report claims.
-- The Copy all action includes the question, model, five-stage workflow, full report, source records and evidence limitations. If the browser blocks clipboard access, a visible, selectable and closeable manual-copy window appears.
-- Use `RUN_RESEARCH_VISTA.bat` from Windows after creating the `research-vista` Conda environment and configuring `.env`.
-- Local databases, session secrets, environment files and backups are excluded from this release. Keep them out of GitHub.
+Areas for further development include:
 
-## Free cloud deployment (Vercel + Render + Neon)
+- Additional AI provider integrations.
+- Improved research retrieval and evidence evaluation.
+- Full-text academic paper processing.
+- Expanded automated testing.
+- Further security improvements.
+- Deployment monitoring and operational improvements.
 
-This deployment keeps the React frontend, FastAPI backend and database independent of the developer's laptop. The laptop can be switched off after deployment.
+These are potential improvements, not features currently claimed as implemented.
 
-### Important free-tier limitations
+## Links
 
-- Render Free web services spin down after 15 minutes without inbound traffic; the next request can take about a minute to wake. Free services have an ephemeral filesystem, so SQLite must not be used for cloud data.
-- Neon Free PostgreSQL currently includes 1 GB storage and 100 compute-hours per project per month; compute scales to zero after inactivity. Usage limits and provider policies can change.
-- Vercel Hobby is free for personal/non-commercial projects and has usage limits. Review current plan terms before using it for commercial work.
-- Gemini API availability and quota are separate from hosting. Hosting can be free while model requests remain subject to Google's free-tier quota and availability.
-
-### 1. Create the cloud database
-
-1. Create a free project at https://neon.tech/.
-2. Create a PostgreSQL database for Research Vista.
-3. Copy the pooled or direct connection string from Neon. Keep it private. It should include SSL mode (for example `sslmode=require`). Do not commit it to GitHub.
-4. The application creates its tables automatically at startup. The new cloud database starts empty; local SQLite accounts and reports are not automatically copied.
-
-### 2. Push the project to GitHub
-
-Create a private or public GitHub repository and push the project root. Confirm `.env`, local databases, session secrets and API keys are not included. The `.gitignore` excludes local secrets and data files.
-
-### 3. Deploy the backend on Render
-
-1. Sign in at https://render.com/ and connect GitHub.
-2. Choose **New → Blueprint** and select the Research Vista repository. Render reads `render.yaml` and creates a Free web service.
-3. Enter the environment values when prompted:
-   - `GEMINI_API_KEY`: your Gemini API key.
-   - `DATABASE_URL`: the Neon PostgreSQL connection string.
-   - `TOKEN_SECRET`: a new random secret. Generate one locally with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
-   - `FRONTEND_ORIGINS`: set this after Vercel deployment, to the exact Vercel URL, e.g. `https://your-project.vercel.app` (no trailing slash).
-4. Deploy and wait for the Render service to become Live. Test `https://YOUR-RENDER-SERVICE.onrender.com/api/health`.
-
-### 4. Deploy the frontend on Vercel
-
-1. Sign in at https://vercel.com/ and import the same GitHub repository.
-2. Set the project **Root Directory** to `frontend` and framework preset to **Vite**.
-3. Add environment variable `VITE_API_BASE_URL` with the Render backend base URL, e.g. `https://YOUR-RENDER-SERVICE.onrender.com` (no trailing slash).
-4. Deploy. Copy the Vercel production URL.
-5. Return to Render → Environment and set `FRONTEND_ORIGINS` to that exact Vercel URL. Save and redeploy.
-6. Open the Vercel URL, register an account, sign in and run a small research test. Confirm report saving and reopening work.
-
-### 5. Updating the deployed application
-
-Edit and test the source locally, commit and push to GitHub. Vercel and Render can automatically deploy the new commit. Keep all secrets in the hosting providers' environment-variable settings, never in source files.
-
-### Database migration note
-
-The cloud database is separate from the local SQLite database. Existing local accounts and saved reports will not appear in the new cloud deployment unless deliberately migrated. Keep a secure backup of `backend/data/research_vista.db` before any migration. Do not upload that database to a public GitHub repository.
+- **GitHub repository:** https://github.com/nonsougah/research-vista-ai
+- **Developer profile:** https://github.com/nonsougah
